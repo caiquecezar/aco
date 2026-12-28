@@ -6,7 +6,7 @@ use CaiqueCezar\Aco\Components\Abstracts\Pheromone;
 
 class PheromoneImpl extends Pheromone
 {
-    public function calculatePheromoneIncreaseValue(float $objectiveReached): int
+    public function calculatePheromoneIncreaseValue(float $objectiveReached): float
     {
         return $objectiveReached;
     }

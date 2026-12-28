@@ -26,8 +26,32 @@ class PathTest extends TestCase
         $path = new Path($initialNode, $finalNode, $pheromoneMock);
         $path->evapore();
 
-        $expectedPheromone = (int) ($initialPheromone - $initialPheromone * $evaporationFee);
-        $this->assertEquals($expectedPheromone, $path->getPheromone());
+        $expectedPheromone = $initialPheromone * (1 - $evaporationFee);
+        $this->assertEqualsWithDelta($expectedPheromone, $path->getPheromone(), 0.000001);
+    }
+
+    public function testEvaporateKeepsFractionalPheromone()
+    {
+        $pheromoneMock = $this->createMock(Pheromone::class);
+        $pheromoneMock->method('getInitialPheromone')->willReturn(5.0);
+        $pheromoneMock->method('getEvaporationFee')->willReturn(0.1);
+
+        $path = new Path(1, 2, $pheromoneMock);
+        $path->evapore();
+
+        $this->assertEqualsWithDelta(4.5, $path->getPheromone(), 0.000001);
+    }
+
+    public function testEvaporateCanReachZero()
+    {
+        $pheromoneMock = $this->createMock(Pheromone::class);
+        $pheromoneMock->method('getInitialPheromone')->willReturn(5.0);
+        $pheromoneMock->method('getEvaporationFee')->willReturn(1.0);
+
+        $path = new Path(1, 2, $pheromoneMock);
+        $path->evapore();
+
+        $this->assertEquals(0.0, $path->getPheromone());
     }
 
     public function testIncreasePheromoneMethodIncreasesPheromoneCorrectly()

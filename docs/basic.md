@@ -22,7 +22,7 @@ For your problem, you have to extend the class Node so that it is possible to de
 
 This is an abstract class representing pheromone in the Ant Colony Optimization algorithm. It has the abstract function `calculatePheromoneIncreaseValue()` that should be implemented in its concrete class implementation. This function calculates the pheromone's increase value for paths of a solution according to the solution's quality.
 
-It contains information about initial pheromone and evaporation rate.
+It contains the initial pheromone, a positive float, and the evaporation fee. The fee is the fraction removed from every path on each update and must be between 0 and 1. `calculatePheromoneIncreaseValue()` returns a float, so small deposits are not rounded away.
 
 A Path has a Pheromone associated with.
 
@@ -52,6 +52,8 @@ This class uses a builder `ContextBuilder` to be instantiated easily.
 
 This is the central class. A class where the algorithm will be executed after previous definition. The `run()` method executes the ant colony optimization algorithm according to the Context and the total number of ants (iterations).
 
+Pass `ObjectiveDirection::Maximize` (the default) or `ObjectiveDirection::Minimize` to say whether a higher or a lower objective is better. When two solutions have the same objective, the first one is kept. The objective of each valid solution is calculated once and reused for the pheromone deposit. Evaporation runs on every path before that deposit.
+
 ## Usage
 
 To use the ACO project in your own applications, follow these steps:
@@ -76,7 +78,7 @@ for ($i = 0; $i < 10; $i++) {
 }
 
 // Creates pheromone
-$pheromone = new PheromonyImplementation(10000, 1);
+$pheromone = new PheromonyImplementation(10000, 0.1);
 
 /* Creates Context.
 * The method addNodesFromArray() by default will create the adjacence list for nodes for a COMPLETE GRAPH (a graph in which each vertex is connected to every other vertex).
@@ -93,6 +95,7 @@ $context = ContextBuilder::builder()
 $ants = 1000;
 
 // Creates AntColonyOptimization
+// Pass ObjectiveDirection::Minimize when a lower objective is better.
 $aco = new AntColonyOptimization($context, $ants);
 
 // Executes de ACO algorithm to get a solution
