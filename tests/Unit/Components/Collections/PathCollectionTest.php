@@ -69,13 +69,30 @@ class PathCollectionTest extends TestCase
         $paths = [$path1, $path2];
         $edgeCollection = new PathCollection($paths);
 
-        $edgeCollection->updatePheromone($solution);
+        $edgeCollection->updatePheromone($solution, 0.0);
 
-        /*
-        * Solution objective function adds 0 pheromone then evapore
-        */
-        $this->assertEquals(9, $path1->getPheromone());
-        $this->assertEquals(90, $path2->getPheromone());
+        $this->assertEqualsWithDelta(9, $path1->getPheromone(), 0.000001);
+        $this->assertEqualsWithDelta(90, $path2->getPheromone(), 0.000001);
+    }
+
+    public function testUpdatePheromoneEvaporatesBeforeDeposit()
+    {
+        $pheromone1 = new PheromoneImpl(10, 0.1);
+        $pheromone2 = new PheromoneImpl(100, 0.1);
+
+        $node1 = new NodeImpl(10);
+        $node2 = new NodeImpl(10);
+        $node3 = new NodeImpl(10);
+        $solution = new SolutionImpl([$node1, $node2, $node3]);
+
+        $path1 = new Path($node1->getId(), $node2->getId(), $pheromone1);
+        $path2 = new Path($node2->getId(), $node3->getId(), $pheromone2);
+        $edgeCollection = new PathCollection([$path1, $path2]);
+
+        $edgeCollection->updatePheromone($solution, 10.0);
+
+        $this->assertEqualsWithDelta(19, $path1->getPheromone(), 0.000001);
+        $this->assertEqualsWithDelta(100, $path2->getPheromone(), 0.000001);
     }
 
     public function testFindNextNodeFollowingPheromone()
@@ -111,5 +128,60 @@ class PathCollectionTest extends TestCase
         $edgeCollection = new PathCollection($paths);
 
         $edgeCollection->findNextNodeFollowingPheromone(1, [3, 4]);
+    }
+
+    public function testRouletteFollowsPheromoneWeights()
+    {
+        $light = new PheromoneImpl(1, 0);
+        $heavy = new PheromoneImpl(3, 0);
+        $pathLight = new Path(1, 2, $light);
+        $pathHeavy = new Path(1, 3, $heavy);
+
+        $collection = new FixedDrawPathCollection([$pathLight, $pathHeavy]);
+
+        $collection->unit = 0.0;
+        $this->assertSame(2, $collection->findNextNodeFollowingPheromone(1, [2, 3]));
+
+        $collection->unit = 0.2;
+        $this->assertSame(2, $collection->findNextNodeFollowingPheromone(1, [2, 3]));
+
+        $collection->unit = 0.5;
+        $this->assertSame(3, $collection->findNextNodeFollowingPheromone(1, [2, 3]));
+    }
+
+    public function testRouletteSkipsZeroWeightNode()
+    {
+        $empty = new PheromoneImpl(1, 1);
+        $heavy = new PheromoneImpl(3, 0);
+        $pathEmpty = new Path(1, 2, $empty);
+        $pathEmpty->evapore();
+        $pathHeavy = new Path(1, 3, $heavy);
+
+        $collection = new FixedDrawPathCollection([$pathEmpty, $pathHeavy]);
+        $collection->unit = 0.0;
+
+        $this->assertSame(3, $collection->findNextNodeFollowingPheromone(1, [2, 3]));
+    }
+
+    public function testRouletteThrowsWhenEveryWeightIsZero()
+    {
+        $pheromone = new PheromoneImpl(1, 1);
+        $path = new Path(1, 2, $pheromone);
+        $path->evapore();
+
+        $this->expectException(NextNodeNotFoundException::class);
+
+        $collection = new PathCollection([$path]);
+        $collection->findNextNodeFollowingPheromone(1, [2]);
+    }
+}
+
+class FixedDrawPathCollection extends PathCollection
+{
+    public float $unit = 0.0;
+
+    protected function randomUnit(): float
+    {
+        return $this->unit;
     }
 }

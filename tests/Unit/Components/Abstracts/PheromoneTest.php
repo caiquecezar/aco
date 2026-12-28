@@ -4,6 +4,8 @@ namespace Tests\Aco\Components\Abstracts;
 
 use PHPUnit\Framework\TestCase;
 use CaiqueCezar\Aco\Components\Abstracts\Pheromone;
+use InvalidArgumentException;
+use Tests\Utils\Concretes\Default\PheromoneImpl;
 
 class PheromoneTest extends TestCase
 {
@@ -37,6 +39,33 @@ class PheromoneTest extends TestCase
         * You should test the concrete implementations of the calculatePheromoneIncreaseValue method in your subclasses.
         */
         $objectiveReached = 10.0;
-        $this->assertIsInt($pheromone->calculatePheromoneIncreaseValue($objectiveReached));
+        $this->assertIsFloat($pheromone->calculatePheromoneIncreaseValue($objectiveReached));
+    }
+
+    public function testRejectsNonPositiveInitialPheromone()
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new PheromoneImpl(0, 0.1);
+    }
+
+    public function testRejectsEvaporationFeeAboveOne()
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new PheromoneImpl(1, 1.1);
+    }
+
+    public function testRejectsNegativeEvaporationFee()
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new PheromoneImpl(1, -0.1);
+    }
+
+    public function testAcceptsEvaporationFeeBounds()
+    {
+        $this->assertEquals(0.0, (new PheromoneImpl(1, 0))->getEvaporationFee());
+        $this->assertEquals(1.0, (new PheromoneImpl(1, 1))->getEvaporationFee());
     }
 }

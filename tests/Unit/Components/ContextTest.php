@@ -107,8 +107,8 @@ class ContextTest extends TestCase
 
         $edgeCollectionMock->expects($this->once())
             ->method('updatePheromone')
-            ->with($solutionMock);
+            ->with($solutionMock, 2.5);
 
-        $context->updatePathsPheromone($solutionMock);
+        $context->updatePathsPheromone($solutionMock, 2.5);
     }
 }

@@ -67,10 +67,11 @@ class Context
      * Update the pheromone levels of the paths based on the given solution.
      *
      * @param Solution $solution The solution found by the ant.
+     * @param float $solutionValue Objective value already calculated for this solution.
      * @return void
      */
-    public function updatePathsPheromone(Solution $solution): void
+    public function updatePathsPheromone(Solution $solution, float $solutionValue): void
     {
-        $this->paths->updatePheromone($solution);
+        $this->paths->updatePheromone($solution, $solutionValue);
     }
 }

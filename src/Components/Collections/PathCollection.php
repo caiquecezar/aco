@@ -75,36 +75,56 @@ class PathCollection
     }
 
     /**
-     * Updates the pheromone levels along the paths according to the given solution value.
-     * 
+     * Evaporates every path, then deposits pheromone on the solution.
+     *
+     * The objective value is the one already calculated for this solution.
+     *
      * @param Solution $solution The solution.
+     * @param float $solutionValue Objective value used to scale the deposit.
      * @return void
      */
-    public function updatePheromone(Solution $solution): void
+    public function updatePheromone(Solution $solution, float $solutionValue): void
+    {
+        $this->evaporateAll();
+        $this->deposit($solution, $solutionValue);
+    }
+
+    /**
+     * Evaporates the pheromone of every path.
+     *
+     * @return void
+     */
+    public function evaporateAll(): void
+    {
+        foreach ($this->paths as $pathsLine) {
+            foreach ($pathsLine as $path) {
+                /** @var Path $path */
+                $path->evapore();
+            }
+        }
+    }
+
+    /**
+     * Deposits pheromone on each edge of the solution.
+     *
+     * @param Solution $solution The solution.
+     * @param float $solutionValue Objective value used to scale the deposit.
+     * @return void
+     */
+    public function deposit(Solution $solution, float $solutionValue): void
     {
         $solutionNodes = $solution->getNodes();
-        $solutionValue = $solution->calculateObjective();
 
-        for ($i = 0; $i < sizeOf($solutionNodes) - 1; $i++) {
+        for ($i = 0; $i < count($solutionNodes) - 1; $i++) {
             /** @var Node $initialNode */
             $initialNode = $solutionNodes[$i];
 
             /** @var Node $finalNode */
             $finalNode = $solutionNodes[$i + 1];
 
-            $initialNodeId = $initialNode->getId();
-            $finalNodeId = $finalNode->getId();
-
-            $path = $this->findPath($initialNodeId, $finalNodeId);
+            $path = $this->findPath($initialNode->getId(), $finalNode->getId());
 
             $path->increasePheromone($solutionValue);
-        }
-
-        foreach ($this->paths as $pathsLine) {
-            foreach ($pathsLine as $path) {
-                /** @var Path $path */
-                $path->evapore();
-            }
         }
     }
 
@@ -129,25 +149,60 @@ class PathCollection
             }
         }
 
-        $totalPheromone = 0;
+        return $this->chooseNode($mappedPheromones);
+    }
+
+    /**
+     * Picks a node with probability proportional to its pheromone.
+     *
+     * The draw is uniform on the half-open interval [0, total).
+     *
+     * @param array $mappedPheromones Node id mapped to its pheromone weight.
+     * @return int The chosen node id.
+     * @throws NextNodeNotFoundException If every weight is zero or missing.
+     */
+    protected function chooseNode(array $mappedPheromones): int
+    {
+        $totalPheromone = 0.0;
         foreach ($mappedPheromones as $mappedPheromone) {
             $totalPheromone += $mappedPheromone;
         }
 
-        /** Use a random value to chose next node.
-         * 
-         * The most pheromone a path to node have, bigger the chance of the node been chosen.
-         */
-        $randValue = rand(0, ceil($totalPheromone));
+        if ($totalPheromone <= 0) {
+            throw new NextNodeNotFoundException();
+        }
+
+        $draw = $this->randomUnit() * $totalPheromone;
+        $cumulative = 0.0;
+        $lastPositiveNode = null;
 
         foreach ($mappedPheromones as $nodeId => $mappedPheromone) {
-            $randValue -= $mappedPheromone;
+            if ($mappedPheromone <= 0) {
+                continue;
+            }
 
-            if ($randValue <= 0) {
+            $lastPositiveNode = $nodeId;
+            $cumulative += $mappedPheromone;
+
+            if ($draw < $cumulative) {
                 return $nodeId;
             }
         }
 
+        if ($lastPositiveNode !== null) {
+            return $lastPositiveNode;
+        }
+
         throw new NextNodeNotFoundException();
+    }
+
+    /**
+     * Returns a uniform value in the half-open interval [0, 1).
+     *
+     * @return float
+     */
+    protected function randomUnit(): float
+    {
+        return mt_rand() / (mt_getrandmax() + 1);
     }
 }

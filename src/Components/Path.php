@@ -11,7 +11,7 @@ class Path
 {
     private int $initialNode;
     private int $finalNode;
-    private int $currentPheromone;
+    private float $currentPheromone;
     private Pheromone $pheromone;
 
     /**
@@ -41,34 +41,32 @@ class Path
 
     /**
      * Evaporates the pheromone along the path.
-     * 
+     *
      * @return void
      */
     public function evapore(): void
     {
-        $decrease = (int) floor($this->currentPheromone * $this->pheromone->getEvaporationFee());
-
-        $this->currentPheromone = max($this->currentPheromone - $decrease, 1);
+        $this->currentPheromone *= (1 - $this->pheromone->getEvaporationFee());
     }
 
     /**
      * Increases the pheromone level along the path based on the solution value.
-     * 
+     *
      * @param float $solutionValue The value of the solution.
      * @return void
      */
-    public function increasePheromone(float $solutionValue)
+    public function increasePheromone(float $solutionValue): void
     {
         $this->currentPheromone += $this->pheromone->calculatePheromoneIncreaseValue($solutionValue);
     }
 
     /**
      * Retrieves the current pheromone level along the path.
-     * 
-     * @return int The current pheromone level.
+     *
+     * @return float The current pheromone level.
      */
-    public function getPheromone()
+    public function getPheromone(): float
     {
-        return max($this->currentPheromone, 1);
+        return $this->currentPheromone;
     }
 }
